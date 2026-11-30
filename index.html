@@ -1,0 +1,1294 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ayıcık ile İletişim Kuruyorum - ADİS Materyali</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.95); opacity: 0.95; }
+      60% { transform: translateY(-6px) scale(1.05); opacity: 1; }
+      100% { transform: translateY(-13px) scale(0.95); opacity: 0; }
+    }
+    .animate-float {
+      animation: floatUp 1.8s infinite ease-in-out;
+    }
+
+    /* Tren sadece yatayda (-12px ile +12px arası) y=182 zemini üzerinde hareket eder */
+    @keyframes trainChug {
+      0%, 100% { transform: translateX(-12px); }
+      50% { transform: translateX(12px); }
+    }
+    .animate-train {
+      animation: trainChug 1.6s infinite ease-in-out;
+    }
+
+    @keyframes scrubHands {
+      0%, 100% { transform: translateX(-3px); }
+      50% { transform: translateX(3px); }
+    }
+    .animate-scrub {
+      animation: scrubHands 0.65s infinite ease-in-out;
+    }
+
+    @keyframes headNod {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+    .animate-nod {
+      animation: headNod 1.2s infinite ease-in-out;
+    }
+
+    @keyframes headNo {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      75% { transform: rotate(4deg); }
+    }
+    .animate-head-no {
+      transform-origin: 110px 92px;
+      animation: headNo 0.85s infinite ease-in-out;
+    }
+
+    .option-faded {
+      opacity: 0.2 !important;
+      filter: grayscale(100%) !important;
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body class="bg-stone-100 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col items-center transition-colors duration-300 select-none">
+
+  <!-- Terapist Kontrol Paneli -->
+  <header class="w-full max-w-4xl bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-3 py-2.5 shadow-2xs rounded-b-2xl">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Terapist Paneli</span>
+        <span id="progressBadge" class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 text-xs font-extrabold">
+          Sahne 1 / 10
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- 2 / 3 Seçenek Ayarı -->
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-700 p-0.5">
+          <button id="btn2Opt" type="button" onclick="setOptionCount(2)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white cursor-pointer">
+            2 Seçenek
+          </button>
+          <button id="btn3Opt" type="button" onclick="setOptionCount(3)"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 cursor-pointer">
+            3 Seçenek
+          </button>
+        </div>
+
+        <!-- Koyu Mod -->
+        <button id="btnDark" type="button" onclick="toggleDarkMode()"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 transition cursor-pointer">
+          🌙 Koyu Mod
+        </button>
+
+        <!-- Yansıma Ses Aç/Kapat -->
+        <button id="btnSound" type="button" onclick="toggleSound()"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+          🔊 Ses: Açık
+        </button>
+
+        <!-- Sıfırla -->
+        <button type="button" onclick="resetCurrentScene()"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700 hover:bg-rose-100 transition cursor-pointer">
+          🔄 Sıfırla
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana Sahne -->
+  <main class="w-full max-w-4xl flex-1 flex flex-col items-center justify-center px-4 py-3 gap-3">
+
+    <!-- Üst Soru Kartı -->
+    <div class="w-full max-w-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-3 text-center shadow-2xs">
+      <h1 id="promptTitle" class="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100 leading-snug">
+        Ayıcığın uykusu geldi! Ne yapması gerek?
+      </h1>
+    </div>
+
+    <!-- Sabit 242x220px Ayıcık Sahnesi (viewBox="0 0 220 200", Ahşap Masa/Zemin y=182) -->
+    <div id="bearStage"
+      class="w-[242px] h-[220px] shrink-0 rounded-[2rem] bg-white dark:bg-slate-800 border-4 border-sky-200 dark:border-slate-700 shadow-md flex items-center justify-center transition-colors duration-300 overflow-hidden">
+    </div>
+
+    <!-- Sabit Yükseklikli 2. Aşama Sosyal Eylem Butonu Alanı -->
+    <div class="w-full max-w-md h-[60px] shrink-0 flex items-center justify-center">
+      <div id="socialLockArea" style="display: none;" class="w-full animate-pop-in">
+        <button id="socialBtn" type="button" onclick="triggerSocialAction()"
+          class="w-full py-3 px-6 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xl shadow-lg shadow-amber-500/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+        </button>
+      </div>
+    </div>
+
+    <!-- Alt Görsel Seçenek Kartları -->
+    <div id="optionsGrid" class="grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-md mx-auto">
+    </div>
+
+  </main>
+
+  <!-- Alt Navigasyon -->
+  <footer class="w-full max-w-4xl px-4 pb-4 pt-1 flex items-center justify-between gap-4">
+    <button id="prevBtn" type="button" onclick="changeScene(-1)"
+      class="px-5 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-base shadow-2xs hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+      ⬅️ Önceki
+    </button>
+
+    <button id="nextBtn" type="button" onclick="changeScene(1)"
+      class="px-5 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-extrabold text-base shadow-2xs hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+      Sonraki ➡️
+    </button>
+  </footer>
+
+  <script>
+    let currentScene = 0;
+    let optionCount = 2;
+    let stagePhase = "initial"; // 'initial' | 'selected' | 'action_done'
+    let soundEnabled = true;
+    let sharedAudioCtx = null;
+
+    function getAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      return sharedAudioCtx;
+    }
+
+    /**
+     * Beyaz/pembe gürültü tamponu oluşturucu (su, horlama, fermuar, buhar yansıma sesleri için)
+     */
+    function createNoiseBuffer(ctx, durationSec) {
+      const bufferSize = Math.floor(ctx.sampleRate * durationSec);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.18) * 0.5;
+      }
+      return buffer;
+    }
+
+    /**
+     * 1. Aşama: Doğru nesne seçiminde yumuşak onay çanı
+     */
+    function playSelectionChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25];
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.07, now + idx * 0.09 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.24);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    /**
+     * 2. Aşama: Her sahneye özgü gerçekçi yansıma ses efektleri (Sözlü seslendirme içermez)
+     */
+    function playOnomatopoeiaSound(sceneId) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 1. UYKU (Yatak): Yumuşak ninni notası + hafif nefes/horlama ("hışş-horrr")
+        if (sceneId === "sleep") {
+          [392.0, 329.63].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.28);
+            gain.gain.setValueAtTime(0.001, now + i * 0.28);
+            gain.gain.exponentialRampToValueAtTime(0.055, now + i * 0.28 + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.28 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.28);
+            osc.stop(now + i * 0.28 + 0.48);
+          });
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = createNoiseBuffer(ctx, 0.9);
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(240, now + 0.45);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.001, now + 0.45);
+          nGain.gain.exponentialRampToValueAtTime(0.08, now + 0.72);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now + 0.45);
+          noise.stop(now + 1.28);
+        }
+
+        // 2. EL YIKAMA (Sabun): Su şırıltısı + sabun köpüğü patlamaları ("şırıl şırıl / pıt pıt")
+        else if (sceneId === "soap") {
+          const noise = ctx.createBufferSource();
+          noise.buffer = createNoiseBuffer(ctx, 0.85);
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(950, now);
+          filter.Q.value = 1.4;
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.exponentialRampToValueAtTime(0.075, now + 0.15);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.82);
+
+          [0.18, 0.36, 0.55].forEach((offset, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const base = 520 + idx * 130;
+            osc.frequency.setValueAtTime(base, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(base * 1.75, now + offset + 0.08);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.07, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.09);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.1);
+          });
+        }
+
+        // 3. SU İÇME (Su): Lıkır lıkır yutkunma yansıma sesi ("lıkır lıkır")
+        else if (sceneId === "water") {
+          [0, 0.24, 0.48].forEach((offset) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(290, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(640, now + offset + 0.09);
+            osc.frequency.exponentialRampToValueAtTime(340, now + offset + 0.16);
+
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.09, now + offset + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.17);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.18);
+          });
+        }
+
+        // 4. YEMEK YEME (Yemek): Yumuşak yeme / kıtırdama yansıma sesi ("ham ham / kıtır")
+        else if (sceneId === "soup") {
+          [0, 0.22, 0.44].forEach((offset) => {
+            const noise = ctx.createBufferSource();
+            noise.buffer = createNoiseBuffer(ctx, 0.14);
+            const filter = ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(750, now + offset);
+            filter.Q.value = 2.2;
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(0.001, now + offset);
+            nGain.gain.exponentialRampToValueAtTime(0.09, now + offset + 0.03);
+            nGain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.13);
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ctx.destination);
+            noise.start(now + offset);
+            noise.stop(now + offset + 0.14);
+          });
+        }
+
+        // 5. DOYDUM (Doydum): Rahatlama nefesi ("ohhh") + neşeli üçlü melodi
+        else if (sceneId === "full") {
+          const noise = ctx.createBufferSource();
+          noise.buffer = createNoiseBuffer(ctx, 0.45);
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(480, now);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.exponentialRampToValueAtTime(0.065, now + 0.12);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.44);
+
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + 0.25 + i * 0.11);
+            gain.gain.setValueAtTime(0.001, now + 0.25 + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.075, now + 0.25 + i * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25 + i * 0.11 + 0.25);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + 0.25 + i * 0.11);
+            osc.stop(now + 0.25 + i * 0.11 + 0.27);
+          });
+        }
+
+        // 6. OYUN / TREN (Oyuncak Tren): "Çuf çuf" buhar ritmi + "Düüt düüt" tren düdüğü
+        else if (sceneId === "train") {
+          [0, 0.18, 0.36].forEach((offset) => {
+            const noise = ctx.createBufferSource();
+            noise.buffer = createNoiseBuffer(ctx, 0.13);
+            const filter = ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(1100, now + offset);
+            filter.Q.value = 1.6;
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(0.001, now + offset);
+            nGain.gain.exponentialRampToValueAtTime(0.085, now + offset + 0.025);
+            nGain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.12);
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ctx.destination);
+            noise.start(now + offset);
+            noise.stop(now + offset + 0.13);
+          });
+
+          // Tren düdüğü ("düüt-düüt")
+          [0.56, 0.84].forEach((offset, idx) => {
+            const dur = idx === 0 ? 0.18 : 0.34;
+            [440, 554.37].forEach((freq) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(freq, now + offset);
+              gain.gain.setValueAtTime(0.001, now + offset);
+              gain.gain.exponentialRampToValueAtTime(0.055, now + offset + 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur + 0.02);
+            });
+          });
+        }
+
+        // 7. YARDIM (Yardım): Yumuşak çağrı zili ("dıng-dıng")
+        else if (sceneId === "help") {
+          [0, 0.22].forEach((offset, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(idx === 0 ? 783.99 : 1046.5, now + offset);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.085, now + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.42);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.45);
+          });
+        }
+
+        // 8. HAYIR (Hayır): Yumuşak ahşap blok / baş sallama ritmi ("tık-tık")
+        else if (sceneId === "stop") {
+          [0, 0.2].forEach((offset, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(idx === 0 ? 330 : 277.18, now + offset);
+            gain.gain.setValueAtTime(0.001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + offset + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.16);
+          });
+        }
+
+        // 9. ÜŞÜME / MONT (Mont): Fermuar çekme sesi ("zırrrr") + sıcak akor
+        else if (sceneId === "coat") {
+          const steps = 14;
+          for (let i = 0; i < steps; i++) {
+            const t = now + i * 0.032;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(600 + i * 65, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.055, t + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.026);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.03);
+          }
+
+          const chimeStart = now + 0.5;
+          [523.25, 659.25].forEach((freq) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, chimeStart);
+            gain.gain.setValueAtTime(0.001, chimeStart);
+            gain.gain.exponentialRampToValueAtTime(0.05, chimeStart + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, chimeStart + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(chimeStart);
+            osc.stop(chimeStart + 0.38);
+          });
+        }
+
+        // 10. TUVALET (Tuvalet): Su akışı ("şırıl") + temizlik parıltı çanı
+        else if (sceneId === "toilet") {
+          const noise = ctx.createBufferSource();
+          noise.buffer = createNoiseBuffer(ctx, 0.65);
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(820, now);
+          filter.Q.value = 1.2;
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.exponentialRampToValueAtTime(0.075, now + 0.12);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.62);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.65);
+
+          [659.25, 880, 1046.5].forEach((freq, i) => {
+            const t = now + 0.45 + i * 0.08;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.06, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.24);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function speakPrompt() {
+      speakText(scenes[currentScene].prompt);
+    }
+
+    /**
+     * Seçenek Kartları İçin Temiz Vektörel SVG İkonları
+     */
+    function getOptionSVG(key) {
+      const svgs = {
+        bed: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="14" y="34" width="12" height="66" rx="5" fill="#92400e" stroke="#78350f" stroke-width="3.5"/>
+            <rect x="94" y="54" width="12" height="46" rx="5" fill="#92400e" stroke="#78350f" stroke-width="3.5"/>
+            <rect x="16" y="74" width="88" height="16" rx="4" fill="#b45309" stroke="#78350f" stroke-width="3.5"/>
+            <rect x="24" y="58" width="72" height="18" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>
+            <rect x="26" y="48" width="26" height="14" rx="7" fill="#ffffff" stroke="#93c5fd" stroke-width="3.5"/>
+            <path d="M50,56 H94 C98,56 98,76 94,76 H50 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="3.5"/>
+          </svg>`,
+        soap: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="24" y="48" width="72" height="42" rx="18" fill="#f472b6" stroke="#db2777" stroke-width="4.5"/>
+            <rect x="36" y="58" width="48" height="22" rx="10" fill="none" stroke="#fbcfe8" stroke-width="3"/>
+            <circle cx="34" cy="34" r="10" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
+            <circle cx="56" cy="24" r="13" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>
+            <circle cx="82" cy="34" r="9" fill="#e0f2fe" stroke="#38bdf8" stroke-width="3"/>
+          </svg>`,
+        water: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <polygon points="34,26 86,26 78,100 42,100" fill="#e0f2fe" stroke="#0284c7" stroke-width="5" stroke-linejoin="round"/>
+            <polygon points="38,50 82,50 76,96 44,96" fill="#38bdf8"/>
+            <path d="M40,50 Q60,44 80,50" fill="none" stroke="#bae6fd" stroke-width="3"/>
+            <path d="M72,14 L63,46" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
+          </svg>`,
+        soup: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M22,58 H98 C98,86 78,98 60,98 C42,98 22,86 22,58 Z" fill="#fb923c" stroke="#ea580c" stroke-width="4.5"/>
+            <ellipse cx="60" cy="58" rx="38" ry="10" fill="#fef08a" stroke="#ea580c" stroke-width="3.5"/>
+            <path d="M44,42 Q40,32 46,24" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M60,40 Q56,30 62,22" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M76,42 Q72,32 78,24" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`,
+        full: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <ellipse cx="60" cy="78" rx="42" ry="14" fill="#f8fafc" stroke="#64748b" stroke-width="4.5"/>
+            <ellipse cx="60" cy="78" rx="28" ry="8" fill="none" stroke="#cbd5e1" stroke-width="2.5"/>
+            <circle cx="60" cy="36" r="18" fill="#dcfce7" stroke="#16a34a" stroke-width="4"/>
+            <path d="M51,36 L57,42 L69,30" stroke="#15803d" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`,
+        train: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="20" y="48" width="44" height="36" rx="6" fill="#3b82f6" stroke="#1d4ed8" stroke-width="4"/>
+            <rect x="64" y="34" width="34" height="50" rx="6" fill="#ef4444" stroke="#b91c1c" stroke-width="4"/>
+            <rect x="72" y="42" width="18" height="14" rx="3" fill="#bae6fd"/>
+            <rect x="28" y="30" width="12" height="18" rx="3" fill="#f59e0b" stroke="#b45309" stroke-width="3"/>
+            <circle cx="36" cy="88" r="11" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+            <circle cx="80" cy="88" r="11" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          </svg>`,
+        help: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <circle cx="60" cy="60" r="42" fill="#fef3c7" stroke="#f59e0b" stroke-width="4.5"/>
+            <path d="M32,68 C42,56 54,56 62,66 L76,56 C82,52 88,58 84,64 L66,82 C56,88 42,84 32,68 Z" fill="#fbbf24" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M52,32 L52,44 M42,36 L46,46 M62,36 L58,46" stroke="#d97706" stroke-width="4" stroke-linecap="round"/>
+          </svg>`,
+        stop: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <circle cx="60" cy="60" r="42" fill="#fee2e2" stroke="#ef4444" stroke-width="6"/>
+            <path d="M42,42 L78,78 M78,42 L42,78" stroke="#dc2626" stroke-width="9" stroke-linecap="round"/>
+          </svg>`,
+        coat: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M42,26 L20,46 L30,60 L40,50 L40,96 L80,96 L80,50 L90,60 L100,46 L78,26 L66,34 L54,34 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="4.5" stroke-linejoin="round"/>
+            <line x1="60" y1="34" x2="60" y2="96" stroke="#fee2e2" stroke-width="3.5"/>
+            <circle cx="53" cy="52" r="3" fill="#fef08a"/>
+            <circle cx="53" cy="68" r="3" fill="#fef08a"/>
+          </svg>`,
+        toilet: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="34" y="22" width="32" height="36" rx="6" fill="#f8fafc" stroke="#0284c7" stroke-width="4.5"/>
+            <rect x="44" y="28" width="12" height="5" rx="2" fill="#38bdf8"/>
+            <path d="M34,58 H88 C88,78 74,86 62,86 H44 V58 Z" fill="#ffffff" stroke="#0284c7" stroke-width="4.5"/>
+            <rect x="42" y="86" width="28" height="14" rx="4" fill="#e0f2fe" stroke="#0284c7" stroke-width="4"/>
+          </svg>`,
+        ball: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <circle cx="60" cy="60" r="40" fill="#fde047" stroke="#eab308" stroke-width="4.5"/>
+            <path d="M30,36 Q60,60 30,84" fill="none" stroke="#ef4444" stroke-width="5"/>
+            <path d="M90,36 Q60,60 90,84" fill="none" stroke="#3b82f6" stroke-width="5"/>
+          </svg>`,
+        apple: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M60,38 C44,30 26,42 30,68 C33,88 48,98 60,94 C72,98 87,88 90,68 C94,42 76,30 60,38 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="4.5"/>
+            <path d="M60,38 Q62,22 72,18" fill="none" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+            <ellipse cx="72" cy="26" rx="10" ry="5" transform="rotate(-20 72 26)" fill="#22c55e" stroke="#15803d" stroke-width="2.5"/>
+          </svg>`,
+        paint: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="46" y="24" width="28" height="58" rx="6" fill="#3b82f6" stroke="#1d4ed8" stroke-width="4.5"/>
+            <rect x="46" y="42" width="28" height="22" fill="#93c5fd"/>
+            <path d="M44,82 H76 L68,98 H52 Z" fill="#94a3b8" stroke="#475569" stroke-width="4" stroke-linejoin="round"/>
+          </svg>`,
+        shoe: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M24,78 H96 C98,64 84,58 68,56 L54,42 H32 L26,64 C24,68 24,74 24,78 Z" fill="#f97316" stroke="#c2410c" stroke-width="4.5" stroke-linejoin="round"/>
+            <rect x="22" y="78" width="76" height="10" rx="4" fill="#f8fafc" stroke="#475569" stroke-width="3.5"/>
+          </svg>`,
+        book: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="28" y="24" width="64" height="72" rx="8" fill="#8b5cf6" stroke="#5b21b6" stroke-width="4.5"/>
+            <rect x="38" y="24" width="8" height="72" fill="#ddd6fe"/>
+            <rect x="54" y="40" width="26" height="14" rx="3" fill="#fef08a"/>
+          </svg>`,
+        blocks: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="24" y="62" width="34" height="34" rx="5" fill="#ef4444" stroke="#b91c1c" stroke-width="4"/>
+            <rect x="62" y="62" width="34" height="34" rx="5" fill="#3b82f6" stroke="#1d4ed8" stroke-width="4"/>
+            <rect x="43" y="28" width="34" height="34" rx="5" fill="#facc15" stroke="#ca8a04" stroke-width="4"/>
+          </svg>`,
+        music: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <circle cx="42" cy="82" r="13" fill="#ec4899" stroke="#be185d" stroke-width="4"/>
+            <circle cx="80" cy="74" r="13" fill="#ec4899" stroke="#be185d" stroke-width="4"/>
+            <path d="M53,82 V34 L91,26 V74" fill="none" stroke="#be185d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`,
+        hat: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M32,68 C32,42 88,42 88,68 Z" fill="#14b8a6" stroke="#0f766e" stroke-width="4.5"/>
+            <rect x="20" y="68" width="80" height="12" rx="6" fill="#0d9488" stroke="#0f766e" stroke-width="4"/>
+            <circle cx="60" cy="40" r="8" fill="#fef08a" stroke="#ca8a04" stroke-width="3"/>
+          </svg>`,
+        toothbrush: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <line x1="24" y1="90" x2="88" y2="34" stroke="#0ea5e9" stroke-width="9" stroke-linecap="round"/>
+            <rect x="68" y="26" width="24" height="14" rx="4" transform="rotate(-41 68 26)" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+          </svg>`,
+        banana: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M34,30 C30,66 56,92 92,84 C74,76 54,56 48,28 Z" fill="#facc15" stroke="#ca8a04" stroke-width="4.5" stroke-linejoin="round"/>
+          </svg>`,
+        cake: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <rect x="26" y="56" width="68" height="36" rx="8" fill="#f472b6" stroke="#db2777" stroke-width="4.5"/>
+            <path d="M26,68 Q43,78 60,68 Q77,78 94,68" fill="none" stroke="#ffffff" stroke-width="4"/>
+            <line x1="60" y1="36" x2="60" y2="56" stroke="#38bdf8" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="60" cy="30" r="5" fill="#f59e0b"/>
+          </svg>`,
+        bath: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M22,58 H98 C98,84 82,94 60,94 C38,94 22,84 22,58 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="4.5"/>
+            <circle cx="44" cy="46" r="9" fill="#ffffff" stroke="#38bdf8" stroke-width="2.5"/>
+            <circle cx="64" cy="42" r="11" fill="#ffffff" stroke="#38bdf8" stroke-width="2.5"/>
+            <circle cx="80" cy="48" r="8" fill="#ffffff" stroke="#38bdf8" stroke-width="2.5"/>
+          </svg>`,
+        icecream: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <polygon points="44,58 76,58 60,100" fill="#f59e0b" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="60" cy="44" r="20" fill="#f472b6" stroke="#db2777" stroke-width="4"/>
+          </svg>`,
+        car: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <path d="M24,68 L34,46 H82 L94,68 H100 V84 H20 V68 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="38" cy="86" r="10" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+            <circle cx="82" cy="86" r="10" fill="#334155" stroke="#0f172a" stroke-width="3"/>
+          </svg>`,
+        balloon: `
+          <svg viewBox="0 0 120 120" class="w-20 h-20 pointer-events-none">
+            <ellipse cx="60" cy="46" rx="24" ry="28" fill="#a855f7" stroke="#7e22ce" stroke-width="4.5"/>
+            <path d="M60,74 Q54,88 62,100" fill="none" stroke="#64748b" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+      };
+      return svgs[key] || svgs.water;
+    }
+
+    /**
+     * 10 Temel İletişim Sahnesi (Sözlü seslendirme metinleri kaldırıldı, yalnızca yansıma ses efektleri kullanılır)
+     */
+    const scenes = [
+      {
+        id: "sleep",
+        prompt: "Ayıcığın uykusu gelmiş! Ne yapması gerek?",
+        socialText: "🛌 Ayıcığı Uyut",
+        options: [
+          { key: "bed", label: "Yatak", correct: true },
+          { key: "ball", label: "Top", correct: false },
+          { key: "apple", label: "Elma", correct: false }
+        ]
+      },
+      {
+        id: "soap",
+        prompt: "Ayıcığın elleri kirlenmiş! Ne vermemiz gerek?",
+        socialText: "🧼 Ellerini Yıka",
+        options: [
+          { key: "soap", label: "Sabun", correct: true },
+          { key: "paint", label: "Boya", correct: false },
+          { key: "shoe", label: "Ayakkabı", correct: false }
+        ]
+      },
+      {
+        id: "water",
+        prompt: "Ayıcık çok susamış! Ne vermemiz gerek?",
+        socialText: "💧 Suyu İçir",
+        options: [
+          { key: "water", label: "Su", correct: true },
+          { key: "book", label: "Kitap", correct: false },
+          { key: "blocks", label: "Blok", correct: false }
+        ]
+      },
+      {
+        id: "soup",
+        prompt: "Ayıcığın karnı çok acıkmış! Ne vermemiz gerek?",
+        socialText: "🍲 Yemeğini Yedir",
+        options: [
+          { key: "soup", label: "Yemek", correct: true },
+          { key: "music", label: "Müzik", correct: false },
+          { key: "hat", label: "Şapka", correct: false }
+        ]
+      },
+      {
+        id: "full",
+        prompt: "Ayıcık yemeğini bitirmiş! Ne söylemesi gerek?",
+        socialText: "👏 Birlikte Alkışla",
+        options: [
+          { key: "full", label: "Doydum", correct: true },
+          { key: "water", label: "Su", correct: false },
+          { key: "soap", label: "Sabun", correct: false }
+        ]
+      },
+      {
+        id: "train",
+        prompt: "Ayıcık çok sıkılmış! Ne vermemiz gerek?",
+        socialText: "🚂 Trenle Oyna",
+        options: [
+          { key: "train", label: "Oyuncak Tren", correct: true },
+          { key: "toothbrush", label: "Diş Fırçası", correct: false },
+          { key: "bed", label: "Yatak", correct: false }
+        ]
+      },
+      {
+        id: "help",
+        prompt: "Ayıcık kutuyu açamıyor! Ne istemesi gerek?",
+        socialText: "🤝 Yardım Et",
+        options: [
+          { key: "help", label: "Yardım", correct: true },
+          { key: "bed", label: "Uyku", correct: false },
+          { key: "banana", label: "Muz", correct: false }
+        ]
+      },
+      {
+        id: "stop",
+        prompt: "Ayıcık acı biberi sevmemiş! Ne söylemesi gerek?",
+        socialText: "🙅‍♂️ Hayır De",
+        options: [
+          { key: "stop", label: "Hayır", correct: true },
+          { key: "cake", label: "Pasta", correct: false },
+          { key: "bath", label: "Banyo", correct: false }
+        ]
+      },
+      {
+        id: "coat",
+        prompt: "Ayıcık çok üşümüş! Ne vermemiz gerek?",
+        socialText: "🧥 Montunu Giydir",
+        options: [
+          { key: "coat", label: "Mont", correct: true },
+          { key: "icecream", label: "Dondurma", correct: false },
+          { key: "ball", label: "Top", correct: false }
+        ]
+      },
+      {
+        id: "toilet",
+        prompt: "Ayıcığın tuvaleti gelmiş! Nereye gitmesi gerek?",
+        socialText: "🚽 Tuvalete Götür",
+        options: [
+          { key: "toilet", label: "Tuvalet", correct: true },
+          { key: "car", label: "Araba", correct: false },
+          { key: "balloon", label: "Balon", correct: false }
+        ]
+      }
+    ];
+
+    /**
+     * Sabit viewBox="0 0 220 200" Sahne Çizici
+     * TÜM NESNELER y=182 ZEMİN / MASA ÇİZGİSİNE TAM OTURUR (Tren dahil hiçbir şey havada kalmaz)
+     */
+    function renderBearStageSVG(sceneId, phase) {
+      let eyes = `
+        <circle cx="92" cy="86" r="5.5" fill="#1e293b"/>
+        <circle cx="128" cy="86" r="5.5" fill="#1e293b"/>
+        <circle cx="94" cy="84" r="1.8" fill="#ffffff"/>
+        <circle cx="130" cy="84" r="1.8" fill="#ffffff"/>`;
+      let mouth = `<path d="M103 106 Q110 112 117 106" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+
+      let leftArm = `<ellipse cx="66" cy="134" rx="12" ry="19" transform="rotate(22 66 134)" fill="#9a5b32"/>`;
+      let rightArm = `<ellipse cx="154" cy="134" rx="12" ry="19" transform="rotate(-22 154 134)" fill="#9a5b32"/>`;
+
+      let backLayer = ``;
+      let torsoExtra = ``;
+      let frontLayer = ``;
+      let animClass = ``;
+
+      const happyEyes = `
+        <path d="M85 86 Q92 78 99 86" stroke="#1e293b" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <path d="M121 86 Q128 78 135 86" stroke="#1e293b" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+      const happyMouth = `<path d="M100 104 Q110 115 120 104" stroke="#1e293b" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+
+      // Ahşap Masa / Zemin Yüzeyi (y = 182)
+      const groundSurface = `
+        <rect x="0" y="182" width="220" height="18" fill="#d97706" opacity="0.22"/>
+        <line x1="6" y1="182" x2="214" y2="182" stroke="#b45309" stroke-width="3.5" stroke-linecap="round"/>`;
+
+      // 1. UYUMAK (Yatak ayakları tam y=182 zeminine oturur)
+      if (sceneId === "sleep") {
+        if (phase === "initial") {
+          eyes = `
+            <path d="M85 88 Q92 94 99 88" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <path d="M121 88 Q128 94 135 88" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          mouth = `<ellipse cx="110" cy="108" rx="5" ry="4" fill="#64748b"/>`;
+          frontLayer = `<text x="164" y="48" font-size="21" font-weight="800" fill="#3b82f6">Zzz</text>`;
+        } else if (phase === "selected") {
+          eyes = `
+            <path d="M85 88 Q92 94 99 88" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <path d="M121 88 Q128 94 135 88" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          mouth = happyMouth;
+          backLayer = `
+            <rect x="28" y="106" width="11" height="76" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2.8"/>
+            <rect x="181" y="124" width="11" height="58" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2.8"/>
+            <rect x="36" y="128" width="148" height="40" rx="8" fill="#f8fafc" stroke="#93c5fd" stroke-width="2.8"/>
+            <rect x="32" y="168" width="156" height="14" rx="4" fill="#b45309" stroke="#78350f" stroke-width="2.8"/>`;
+        } else if (phase === "action_done") {
+          eyes = `
+            <path d="M85 88 Q92 94 99 88" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+            <path d="M121 88 Q128 94 135 88" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          mouth = `<path d="M103 106 Q110 112 117 106" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          backLayer = `
+            <rect x="28" y="106" width="11" height="76" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2.8"/>
+            <rect x="181" y="124" width="11" height="58" rx="4" fill="#92400e" stroke="#78350f" stroke-width="2.8"/>
+            <rect x="50" y="112" width="120" height="22" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="2.8"/>`;
+          frontLayer = `
+            <rect x="34" y="128" width="152" height="40" rx="10" fill="#3b82f6" stroke="#1d4ed8" stroke-width="3"/>
+            <path d="M34 140 Q110 130 186 140" stroke="#bfdbfe" stroke-width="3" fill="none"/>
+            <rect x="32" y="168" width="156" height="14" rx="4" fill="#b45309" stroke="#78350f" stroke-width="2.8"/>
+            <text x="164" y="46" font-size="22" font-weight="800" fill="#2563eb" class="animate-float">Zzz</text>`;
+        }
+      }
+
+      // 2. EL YIKAMAK (Sabun ve lavabo tam y=182 zeminine oturur)
+      else if (sceneId === "soap") {
+        if (phase === "initial") {
+          mouth = `<path d="M101 110 Q110 102 119 110" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          frontLayer = `
+            <circle cx="60" cy="140" r="11" fill="#78350f" opacity="0.88"/>
+            <circle cx="160" cy="140" r="11" fill="#78350f" opacity="0.88"/>`;
+        } else if (phase === "selected") {
+          mouth = happyMouth;
+          frontLayer = `
+            <circle cx="60" cy="140" r="11" fill="#78350f" opacity="0.88"/>
+            <circle cx="160" cy="140" r="11" fill="#78350f" opacity="0.88"/>
+            <rect x="166" y="160" width="42" height="22" rx="9" fill="#f472b6" stroke="#db2777" stroke-width="2.8"/>
+            <circle cx="178" cy="152" r="5" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8"/>
+            <circle cx="194" cy="150" r="6" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.8"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-nod`;
+          frontLayer = `
+            <path d="M64,152 H156 C156,172 140,182 110,182 C80,182 64,172 64,152 Z" fill="#f8fafc" stroke="#0284c7" stroke-width="3"/>
+            <g class="animate-scrub">
+              <circle cx="78" cy="148" r="11" fill="#ffffff" stroke="#38bdf8" stroke-width="2.2"/>
+              <circle cx="98" cy="152" r="13" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+              <circle cx="122" cy="152" r="13" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.2"/>
+              <circle cx="142" cy="148" r="11" fill="#ffffff" stroke="#38bdf8" stroke-width="2.2"/>
+            </g>
+            <circle cx="38" cy="84" r="6.5" fill="#bae6fd" stroke="#38bdf8" stroke-width="2" class="animate-float"/>
+            <circle cx="182" cy="80" r="7.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2" class="animate-float"/>`;
+        }
+      }
+
+      // 3. SU İÇMEK (Bardak tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "water") {
+        if (phase === "initial") {
+          mouth = `<ellipse cx="110" cy="108" rx="6" ry="5" fill="#ef4444"/>`;
+          frontLayer = `
+            <path d="M180 56 C180 56 172 68 172 74 A8 8 0 0 0 188 74 C188 68 180 56 180 56 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>`;
+        } else if (phase === "selected") {
+          mouth = happyMouth;
+          frontLayer = `
+            <polygon points="168,140 198,140 194,182 172,182" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.8" stroke-linejoin="round"/>
+            <polygon points="170,154 196,154 193,179 173,179" fill="#38bdf8"/>
+            <path d="M190,130 L184,154" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = `<ellipse cx="110" cy="107" rx="4.8" ry="3.8" fill="#0284c7"/>`;
+          rightArm = `<ellipse cx="150" cy="116" rx="12" ry="19" transform="rotate(-65 150 116)" fill="#9a5b32"/>`;
+          frontLayer = `
+            <g transform="translate(132, 92) rotate(-28 15 20)">
+              <polygon points="2,2 28,2 24,40 6,40" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.6" stroke-linejoin="round"/>
+              <polygon points="4,18 26,18 23,37 7,37" fill="#38bdf8"/>
+              <path d="M14,0 L10,18" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <circle cx="38" cy="68" r="5" fill="#38bdf8" class="animate-float"/>
+            <circle cx="184" cy="64" r="6" fill="#38bdf8" class="animate-float"/>`;
+        }
+      }
+
+      // 4. YEMEK YEMEK (Kase tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "soup") {
+        if (phase === "initial") {
+          mouth = `<ellipse cx="110" cy="108" rx="7" ry="6" fill="#ef4444"/>`;
+          frontLayer = `
+            <ellipse cx="110" cy="176" rx="22" ry="6" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-dasharray="4 3"/>`;
+        } else if (phase === "selected") {
+          mouth = happyMouth;
+          frontLayer = `
+            <path d="M76,150 H144 C144,172 128,182 110,182 C92,182 76,172 76,150 Z" fill="#fb923c" stroke="#ea580c" stroke-width="3.2"/>
+            <ellipse cx="110" cy="150" rx="34" ry="6.5" fill="#fef08a" stroke="#ea580c" stroke-width="2.4"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-nod`;
+          frontLayer = `
+            <path d="M76,150 H144 C144,172 128,182 110,182 C92,182 76,172 76,150 Z" fill="#fb923c" stroke="#ea580c" stroke-width="3.2"/>
+            <ellipse cx="110" cy="150" rx="34" ry="6.5" fill="#fef08a" stroke="#ea580c" stroke-width="2.4"/>
+            <path d="M95,138 Q91,128 97,118" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round" class="animate-float"/>
+            <path d="M125,138 Q121,128 127,118" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round" class="animate-float"/>`;
+        }
+      }
+
+      // 5. DOYDUM (Boş tabak tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "full") {
+        if (phase === "initial") {
+          mouth = `<path d="M103 106 Q110 112 117 106" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          frontLayer = `
+            <ellipse cx="110" cy="176" rx="40" ry="6" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+            <line x1="86" y1="182" x2="134" y2="182" stroke="#64748b" stroke-width="3"/>`;
+        } else if (phase === "selected") {
+          mouth = happyMouth;
+          frontLayer = `
+            <ellipse cx="110" cy="176" rx="40" ry="6" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+            <circle cx="180" cy="68" r="15" fill="#dcfce7" stroke="#16a34a" stroke-width="2.8"/>
+            <path d="M173,68 L178,73 L188,63" fill="none" stroke="#16a34a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-nod`;
+          leftArm = `<ellipse cx="86" cy="144" rx="12" ry="18" transform="rotate(-40 86 144)" fill="#9a5b32"/>`;
+          rightArm = `<ellipse cx="134" cy="144" rx="12" ry="18" transform="rotate(40 134 144)" fill="#9a5b32"/>`;
+          frontLayer = `
+            <ellipse cx="110" cy="176" rx="40" ry="6" fill="#f8fafc" stroke="#64748b" stroke-width="3"/>
+            <path d="M40,56 C40,48 52,48 52,58 C52,65 40,73 40,73 C40,73 28,65 28,58 C28,48 40,48 40,56 Z" fill="#f43f5e" class="animate-float"/>
+            <path d="M180,56 C180,48 192,48 192,58 C192,65 180,73 180,73 C180,73 168,65 168,58 C168,48 180,48 180,56 Z" fill="#f43f5e" class="animate-float"/>`;
+        }
+      }
+
+      // 6. OYUN OYNAMAK / TREN (Tekerlek merkezi y=174, r=8 => Alt kenarı TAM y=182 zeminine oturur, asla havada durmaz!)
+      else if (sceneId === "train") {
+        if (phase === "selected" || phase === "action_done") {
+          if (phase === "action_done") {
+            eyes = happyEyes;
+            animClass = `animate-nod`;
+          }
+          mouth = happyMouth;
+          const driveClass = phase === "action_done" ? "animate-train" : "";
+          const steamPuffs = phase === "action_done" ? `
+            <circle cx="80" cy="126" r="4.5" fill="#cbd5e1" class="animate-float"/>
+            <circle cx="72" cy="117" r="6" fill="#e2e8f0" class="animate-float"/>` : "";
+          frontLayer = `
+            <g class="${driveClass}">
+              ${steamPuffs}
+              <!-- Lokomotif Gövdesi (y=148..174) -->
+              <rect x="70" y="148" width="40" height="22" rx="4" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2.5"/>
+              <!-- Sürücü Kabini (y=136..170) -->
+              <rect x="110" y="136" width="30" height="34" rx="5" fill="#ef4444" stroke="#b91c1c" stroke-width="2.5"/>
+              <rect x="116" y="142" width="18" height="11" rx="2.5" fill="#bae6fd"/>
+              <!-- Baca (y=135..148) -->
+              <rect x="76" y="135" width="10" height="13" rx="2.5" fill="#f59e0b" stroke="#b45309" stroke-width="2.2"/>
+              <!-- Tekerlekler: cy=174, r=8 => 174 + 8 = 182 (TAM ZEMİNDE!) -->
+              <circle cx="84" cy="174" r="8" fill="#334155" stroke="#0f172a" stroke-width="2.2"/>
+              <circle cx="84" cy="174" r="3" fill="#cbd5e1"/>
+              <circle cx="125" cy="174" r="8" fill="#334155" stroke="#0f172a" stroke-width="2.2"/>
+              <circle cx="125" cy="174" r="3" fill="#cbd5e1"/>
+            </g>`;
+        }
+      }
+
+      // 7. YARDIM ET (Kutu tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "help") {
+        if (phase === "initial" || phase === "selected") {
+          mouth = phase === "initial"
+            ? `<path d="M101 110 Q110 102 119 110" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
+            : happyMouth;
+          frontLayer = `
+            <rect x="82" y="144" width="56" height="38" rx="6" fill="#d97706" stroke="#92400e" stroke-width="3"/>
+            <line x1="82" y1="160" x2="138" y2="160" stroke="#fef3c7" stroke-width="3"/>
+            <line x1="110" y1="144" x2="110" y2="182" stroke="#fef3c7" stroke-width="3"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-nod`;
+          frontLayer = `
+            <rect x="82" y="152" width="56" height="30" rx="6" fill="#d97706" stroke="#92400e" stroke-width="3"/>
+            <rect x="78" y="136" width="64" height="10" rx="4" transform="rotate(-14 78 136)" fill="#f59e0b" stroke="#92400e" stroke-width="2.6"/>
+            <polygon points="110,114 114,122 123,122 116,128 119,136 110,131 101,136 104,128 97,122 106,122" fill="#facc15" class="animate-float"/>`;
+        }
+      }
+
+      // 8. HAYIR, İSTEMİYORUM (Tabak tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "stop") {
+        if (phase === "initial" || phase === "selected") {
+          eyes = `
+            <path d="M86 82 L97 90 M97 82 L86 90" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M123 82 L134 90 M134 82 L123 90" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>`;
+          mouth = `<path d="M100 110 Q110 100 120 110" stroke="#1e293b" stroke-width="3.2" fill="none" stroke-linecap="round"/>`;
+          frontLayer = `
+            <ellipse cx="182" cy="177" rx="20" ry="5" fill="#f8fafc" stroke="#64748b" stroke-width="2.5"/>
+            <path d="M178,142 C189,142 194,156 185,172 C181,177 174,178 172,173 C170,164 172,149 178,142 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.5"/>
+            <path d="M178,142 Q182,133 187,131" fill="none" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-head-no`;
+          frontLayer = `
+            <circle cx="182" cy="68" r="16" fill="#fee2e2" stroke="#ef4444" stroke-width="3.2"/>
+            <path d="M175,61 L189,75 M189,61 L175,75" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>`;
+        }
+      }
+
+      // 9. MONT GİYMEK (Mont tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "coat") {
+        if (phase === "initial") {
+          mouth = `<path d="M98 108 L104 104 L110 109 L116 104 L122 108" stroke="#2563eb" stroke-width="3" fill="none"/>`;
+          frontLayer = `
+            <path d="M32,56 L44,68 M44,56 L32,68 M38,52 L38,72" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M176,62 L188,74 M188,62 L176,74 M182,58 L182,78" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>`;
+        } else if (phase === "selected") {
+          mouth = happyMouth;
+          frontLayer = `
+            <g transform="translate(162, 138) scale(0.45)">
+              <path d="M42,26 L20,46 L30,60 L40,50 L40,98 L80,98 L80,50 L90,60 L100,46 L78,26 L66,34 L54,34 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="5.5"/>
+            </g>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-nod`;
+          torsoExtra = `
+            <path d="M68,126 L152,126 L160,180 L60,180 Z" fill="#ef4444" stroke="#b91c1c" stroke-width="3.2" stroke-linejoin="round"/>
+            <line x1="110" y1="126" x2="110" y2="180" stroke="#fee2e2" stroke-width="3.2"/>`;
+          frontLayer = `
+            <path d="M180,56 C180,48 192,48 192,58 C192,65 180,73 180,73 C180,73 168,65 168,58 C168,48 180,48 180,56 Z" fill="#f43f5e" class="animate-float"/>`;
+        }
+      }
+
+      // 10. TUVALETE GİTMEK (Tuvalet tabanı tam y=182 zeminine oturur)
+      else if (sceneId === "toilet") {
+        if (phase === "initial") {
+          mouth = `<ellipse cx="110" cy="108" rx="5.5" ry="4.5" fill="#ef4444"/>`;
+          frontLayer = `
+            <path d="M36,136 Q30,144 36,152" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M184,136 Q190,144 184,152" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round"/>`;
+        } else if (phase === "selected") {
+          mouth = happyMouth;
+          frontLayer = `
+            <rect x="168" y="138" width="15" height="20" rx="3" fill="#f8fafc" stroke="#0284c7" stroke-width="2.4"/>
+            <path d="M168,158 H196 C196,170 188,174 180,174 H172 V158 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2.4"/>
+            <rect x="172" y="174" width="15" height="8" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>`;
+        } else if (phase === "action_done") {
+          eyes = happyEyes;
+          mouth = happyMouth;
+          animClass = `animate-nod`;
+          frontLayer = `
+            <polygon points="40,56 44,64 53,64 46,70 49,78 40,73 31,78 34,70 27,64 36,64" fill="#38bdf8" class="animate-float"/>
+            <polygon points="180,56 184,64 193,64 186,70 189,78 180,73 171,78 174,70 167,64 176,64" fill="#38bdf8" class="animate-float"/>`;
+        }
+      }
+
+      return `
+        <svg viewBox="0 0 220 200" class="w-full h-full">
+          <!-- Zemin / Masa Yüzeyi (y = 182) -->
+          ${groundSurface}
+
+          ${backLayer}
+          <g class="${animClass}">
+            <!-- Kulaklar -->
+            <circle cx="72" cy="50" r="20" fill="#9a5b32"/>
+            <circle cx="72" cy="50" r="11" fill="#deb08a"/>
+            <circle cx="148" cy="50" r="20" fill="#9a5b32"/>
+            <circle cx="148" cy="50" r="11" fill="#deb08a"/>
+
+            <!-- Gövde (Tabanı tam y=182 zeminine oturur) -->
+            <ellipse cx="110" cy="150" rx="44" ry="32" fill="#b46f40"/>
+            <ellipse cx="110" cy="152" rx="26" ry="20" fill="#e6be9a"/>
+            ${torsoExtra}
+
+            <!-- Kollar -->
+            ${leftArm}
+            ${rightArm}
+
+            <!-- Kafa -->
+            <circle cx="110" cy="92" r="42" fill="#b46f40"/>
+
+            <!-- Yanaklar -->
+            <circle cx="83" cy="99" r="6" fill="#f472b6" opacity="0.4"/>
+            <circle cx="137" cy="99" r="6" fill="#f472b6" opacity="0.4"/>
+
+            <!-- Burun ve Ağız -->
+            <ellipse cx="110" cy="102" rx="18" ry="13.5" fill="#e6be9a"/>
+            <ellipse cx="110" cy="96" rx="7.5" ry="5" fill="#3e2723"/>
+            ${eyes}
+            ${mouth}
+          </g>
+          ${frontLayer}
+        </svg>
+      `;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderScene() {
+      stagePhase = "initial";
+      const scene = scenes[currentScene];
+
+      document.getElementById('progressBadge').textContent = `Sahne ${currentScene + 1} / ${scenes.length}`;
+      document.getElementById('promptTitle').textContent = scene.prompt;
+
+      // Sosyal eylem butonunu sıfırla ve gizle
+      const socialArea = document.getElementById('socialLockArea');
+      const socialBtn = document.getElementById('socialBtn');
+      socialArea.style.display = 'none';
+      socialBtn.className = "w-full py-3 px-6 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-extrabold text-xl shadow-lg shadow-amber-500/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer";
+
+      // Ayıcığı başlangıç fazında çiz
+      const stage = document.getElementById('bearStage');
+      stage.className = "w-[242px] h-[220px] shrink-0 rounded-[2rem] bg-white dark:bg-slate-800 border-4 border-sky-200 dark:border-slate-700 shadow-md flex items-center justify-center transition-colors duration-300 overflow-hidden";
+      stage.innerHTML = renderBearStageSVG(scene.id, "initial");
+
+      // Seçenek kartlarını oluştur
+      const correctOpt = scene.options.find(o => o.correct);
+      const distractors = scene.options.filter(o => !o.correct).slice(0, optionCount - 1);
+      const activeOptions = shuffleArray([correctOpt, ...distractors]);
+
+      const grid = document.getElementById('optionsGrid');
+      grid.className = optionCount === 3
+        ? "grid grid-cols-3 gap-3 sm:gap-5 w-full max-w-xl mx-auto"
+        : "grid grid-cols-2 gap-4 sm:gap-6 w-full max-w-md mx-auto";
+      grid.innerHTML = "";
+
+      activeOptions.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = "button";
+        btn.className = "option-btn bg-white dark:bg-slate-800 border-4 border-slate-200 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 rounded-[1.75rem] p-3 flex flex-col items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer shadow-md active:scale-95";
+        btn.innerHTML = `
+          ${getOptionSVG(opt.key)}
+          <span class="text-sm sm:text-base font-extrabold text-slate-700 dark:text-slate-200 pointer-events-none">${opt.label}</span>
+        `;
+        btn.addEventListener('click', () => handleOptionClick(btn, opt));
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('prevBtn').disabled = currentScene === 0;
+      document.getElementById('nextBtn').disabled = currentScene === scenes.length - 1;
+    }
+
+    /**
+     * 1. AŞAMA: Nesne Seçimi (Hatasız Öğrenme)
+     */
+    function handleOptionClick(btn, opt) {
+      if (stagePhase !== "initial") return;
+
+      // Yanlış seçenekte ses çalmaz, yalnızca sessizce silikleşir (opacity 0.2)
+      if (!opt.correct) {
+        btn.classList.add('option-faded');
+        return;
+      }
+
+      // Doğru Seçenek
+      stagePhase = "selected";
+      playSelectionChime();
+
+      btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700');
+      btn.classList.add('bg-emerald-50', 'dark:bg-emerald-900/40', 'border-emerald-500', 'ring-4', 'ring-emerald-500/25');
+
+      document.querySelectorAll('.option-btn').forEach(b => {
+        if (b !== btn) b.classList.add('option-faded');
+      });
+
+      const scene = scenes[currentScene];
+
+      // Seçilen nesneyi sahneye yerleştir
+      const stage = document.getElementById('bearStage');
+      stage.innerHTML = renderBearStageSVG(scene.id, "selected");
+
+      // 2. Aşama Sosyal Eylem butonunu aç
+      const socialArea = document.getElementById('socialLockArea');
+      const socialBtn = document.getElementById('socialBtn');
+      socialBtn.innerHTML = `<span>${scene.socialText}</span>`;
+      socialArea.style.display = 'block';
+    }
+
+    /**
+     * 2. AŞAMA: Sosyal Eylem Butonu (Eylem Animasyonu + Sahneye Özel Yansıma Ses Efekti)
+     */
+    function triggerSocialAction() {
+      const scene = scenes[currentScene];
+      stagePhase = "action_done";
+      playOnomatopoeiaSound(scene.id);
+
+      const stage = document.getElementById('bearStage');
+      stage.className = "w-[242px] h-[220px] shrink-0 rounded-[2rem] bg-emerald-50 dark:bg-emerald-900/30 border-4 border-emerald-400 dark:border-emerald-500 shadow-md flex items-center justify-center transition-colors duration-300 overflow-hidden";
+      stage.innerHTML = renderBearStageSVG(scene.id, "action_done");
+
+      const socialBtn = document.getElementById('socialBtn');
+      socialBtn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+      socialBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700', 'ring-4', 'ring-emerald-400/40');
+    }
+
+    function resetCurrentScene() {
+      renderScene();
+    }
+
+    function changeScene(dir) {
+      const next = currentScene + dir;
+      if (next >= 0 && next < scenes.length) {
+        currentScene = next;
+        resetCurrentScene();
+      }
+    }
+
+    function setOptionCount(count) {
+      optionCount = count;
+      const btn2 = document.getElementById('btn2Opt');
+      const btn3 = document.getElementById('btn3Opt');
+
+      if (count === 2) {
+        btn2.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white cursor-pointer";
+        btn3.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 cursor-pointer";
+      } else {
+        btn3.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-blue-600 text-white cursor-pointer";
+        btn2.className = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-slate-900 cursor-pointer";
+      }
+      resetCurrentScene();
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      const btn = document.getElementById('btnDark');
+      btn.textContent = isDark ? '☀️ Açık Mod' : '🌙 Koyu Mod';
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('btnSound');
+      btn.textContent = soundEnabled ? '🔊 Ses: Açık' : '🔇 Ses: Kapalı';
+    }
+
+    // Başlangıç sahnesini yükle
+    renderScene();
+  </script>
+</body>
+</html>
+```
